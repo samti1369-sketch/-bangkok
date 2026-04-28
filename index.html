@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Executive Dashboard — BKK Landprice</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root{--bg:#f1f5f9;--card:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;--blue:#1d4ed8;--sky:#0284c7;--green:#059669;--orange:#d97706;--red:#dc2626;--shadow:0 8px 24px rgba(15,23,42,.08)}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Tahoma,"Sarabun",sans-serif} header{background:linear-gradient(135deg,#0f2d6b,#1d4ed8,#0284c7);color:white;padding:24px 30px;box-shadow:var(--shadow)}
+    h1{margin:0;font-size:24px} .sub{margin-top:6px;opacity:.92;font-size:14px}.container{max-width:1500px;margin:auto;padding:20px 24px 36px}.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:white;padding:14px;border-radius:16px;box-shadow:var(--shadow);margin-bottom:16px}.filters label{font-size:13px;color:var(--muted);font-weight:700}.filters select,.filters input{padding:8px 11px;border:1px solid var(--border);border-radius:10px;font:inherit;background:white;min-width:210px}.btn{border:1px solid var(--border);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;font:inherit}.btn:hover{background:#f8fafc}.kpi-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:16px}.kpi{background:var(--card);border-radius:16px;padding:16px;box-shadow:var(--shadow);border-left:5px solid var(--blue)}.kpi:nth-child(2){border-left-color:var(--green)}.kpi:nth-child(3){border-left-color:var(--sky)}.kpi:nth-child(4){border-left-color:var(--orange)}.kpi:nth-child(5){border-left-color:var(--red)}.kpi .label{font-size:13px;color:var(--muted);font-weight:700}.kpi .value{font-size:28px;font-weight:800;margin-top:4px}.kpi .unit{font-size:12px;color:var(--muted);margin-top:2px}.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;margin-bottom:16px}.card{background:white;border-radius:16px;padding:16px;box-shadow:var(--shadow)}.card h3{margin:0 0 8px;font-size:16px}.hint{font-size:12px;color:var(--muted);margin-bottom:10px}.col-4{grid-column:span 4}.col-6{grid-column:span 6}.col-8{grid-column:span 8}.col-12{grid-column:span 12}.chart-wrap{height:320px}.table-wrap{max-height:520px;overflow:auto;border:1px solid var(--border);border-radius:12px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:9px 10px;border-bottom:1px solid var(--border)}th{position:sticky;top:0;background:#f8fafc;text-align:left;color:var(--muted);font-size:12px}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}.pill{display:inline-block;padding:3px 9px;border-radius:999px;font-weight:700;font-size:12px}.high{background:#dcfce7;color:#166534}.mid{background:#fef3c7;color:#92400e}.low{background:#fee2e2;color:#991b1b}.zero{background:#e2e8f0;color:#475569}.error{display:none;margin-bottom:16px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:14px;padding:14px;line-height:1.6}footer{text-align:center;color:var(--muted);font-size:12px;margin-top:16px}@media(max-width:1000px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.col-4,.col-6,.col-8{grid-column:span 12}}@media(max-width:620px){.kpi-grid{grid-template-columns:1fr}.filters select,.filters input{min-width:100%}}
+  </style>
+</head>
+<body>
+<header>
+  <h1>Executive Dashboard — รายงานความก้าวหน้าข้อมูลที่ดิน กทม.</h1>
+  <div class="sub">เชื่อมข้อมูลจาก Google Sheet โดยตรง · ปรับตามคอลัมน์: ส่วนงาน / สำนักงานที่ดิน / หน่วยที่ดินทั้งหมด / หน่วยตาราง 2 / หน่วยตาราง 3 / เปอร์เซ็นการดำเนินงาน</div>
+</header>
+<div class="container">
+  <div id="errorBox" class="error"></div>
+  <div class="filters">
+    <label>ส่วนงาน:</label><select id="unitSel"><option value="all">ทั้งหมด</option></select>
+    <label>สถานะ:</label><select id="statusSel"><option value="all">ทั้งหมด</option><option value="high">สูง ≥ 80%</option><option value="mid">ปานกลาง 50–79%</option><option value="low">ต่ำ 1–49%</option><option value="zero">ยังไม่เริ่ม/ไม่มีข้อมูล</option></select>
+    <label>ค้นหา:</label><input id="searchBox" placeholder="ค้นสำนักงานที่ดิน / ส่วนงาน" />
+    <button class="btn" id="resetBtn">รีเซ็ตตัวกรอง</button><span id="filterStatus" class="hint"></span>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="label">รายการที่แสดง</div><div id="kpiRows" class="value">–</div><div class="unit">สำนักงาน/รายการ</div></div>
+    <div class="kpi"><div class="label">หน่วยที่ดินทั้งหมด</div><div id="kpiTotal" class="value">–</div><div class="unit">หน่วย</div></div>
+    <div class="kpi"><div class="label">หน่วยตาราง 2</div><div id="kpiT2" class="value">–</div><div class="unit">หน่วย</div></div>
+    <div class="kpi"><div class="label">หน่วยตาราง 3</div><div id="kpiT3" class="value">–</div><div class="unit">หน่วย</div></div>
+    <div class="kpi"><div class="label">% ดำเนินงานเฉลี่ย</div><div id="kpiPct" class="value">–</div><div class="unit">ถ่วงน้ำหนักตามหน่วยที่ดิน</div></div>
+  </div>
+  <div class="grid">
+    <div class="card col-8"><h3>ความก้าวหน้าตามส่วนงาน</h3><div class="hint">แสดงหน่วยตาราง 2 และคงเหลือจากหน่วยที่ดินทั้งหมด</div><div class="chart-wrap"><canvas id="chUnit"></canvas></div></div>
+    <div class="card col-4"><h3>สัดส่วนดำเนินงานรวม</h3><div class="hint">หน่วยตาราง 2 เทียบกับคงเหลือ</div><div class="chart-wrap"><canvas id="chDonut"></canvas></div></div>
+  </div>
+  <div class="grid">
+    <div class="card col-6"><h3>10 อันดับความก้าวหน้าสูงสุด</h3><div class="chart-wrap"><canvas id="chTop"></canvas></div></div>
+    <div class="card col-6"><h3>10 รายการที่ต้องเร่งรัด</h3><div class="hint">เรียงจาก % ดำเนินงานต่ำสุด ไม่รวมรายการที่ไม่มีหน่วยที่ดินทั้งหมด</div><div class="chart-wrap"><canvas id="chLow"></canvas></div></div>
+  </div>
+  <div class="card"><h3>ตารางรายละเอียด</h3><div class="table-wrap"><table><thead><tr><th>ลำดับ</th><th>ส่วนงาน</th><th>สำนักงานที่ดิน</th><th class="num">หน่วยที่ดินทั้งหมด</th><th class="num">หน่วยตาราง 2</th><th class="num">หน่วยตาราง 3</th><th class="num">% ดำเนินงาน</th><th class="num">อัตราส่วนข้อมูลตลาด</th><th>สถานะ</th></tr></thead><tbody id="tbody"></tbody></table></div></div>
+  <footer>แหล่งข้อมูล: Google Sheets · Repository GitHub Pages · หากแก้ข้อมูลใน Sheet ให้รีเฟรชหน้าเว็บ</footer>
+</div>
+<script>
+const SHEET_ID="1UdUgqiqS90gUZqgotq8Wz8_MlG2ZVnIwWbpdY5ef0zk";
+const SHEET_NAME="BKK_Landprice";
+const CSV_URLS=[
+  `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_NAME)}`,
+  `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=0`,
+  `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv`
+];
+let rawData=[], filteredData=[], charts=[];
+const $=id=>document.getElementById(id);
+function cleanHeader(s){return String(s||"").replace(/^\uFEFF/,"").replace(/\s+/g,"").replace(/[()（）:：%％]/g,"").trim();}
+function thaiToArabic(s){return String(s??"").replace(/[๐-๙]/g,d=>"๐๑๒๓๔๕๖๗๘๙".indexOf(d));}
+function toNum(v){let s=thaiToArabic(v).replace(/,/g,"").replace(/%/g,"").trim(); if(!s||s==='-'||s==='–')return 0; let n=parseFloat(s); return Number.isFinite(n)?n:0;}
+function fmt(n){return Math.round(n||0).toLocaleString('th-TH');}
+function pct(n){return (Number.isFinite(n)?n:0).toLocaleString('th-TH',{maximumFractionDigits:2})+'%';}
+function parseCSV(text){const rows=[];let row=[],field='',q=false;for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c==='"'){if(q&&n==='"'){field+='"';i++;}else q=!q;}else if(c===','&&!q){row.push(field);field='';}else if((c==='\n'||c==='\r')&&!q){if(c==='\r'&&n==='\n')i++;row.push(field);if(row.some(x=>String(x).trim()!==''))rows.push(row);row=[];field='';}else field+=c;}row.push(field);if(row.some(x=>String(x).trim()!==''))rows.push(row);return rows;}
+function findCol(headers, candidates){const h=headers.map(cleanHeader); for(const c of candidates.map(cleanHeader)){let i=h.indexOf(c); if(i>-1)return i;} for(const c of candidates.map(cleanHeader)){let i=h.findIndex(x=>x.includes(c)||c.includes(x)); if(i>-1)return i;} return -1;}
+async function fetchCSV(){let lastErr=''; for(const url of CSV_URLS){try{const r=await fetch(url,{cache:'no-store'}); if(!r.ok)throw new Error(r.status+' '+r.statusText); const t=await r.text(); if(t.includes('<!DOCTYPE')||t.includes('<html')) throw new Error('Google ส่งกลับเป็นหน้า HTML ไม่ใช่ CSV'); if(t.trim().length<20) throw new Error('CSV ว่าง'); return t;}catch(e){lastErr=e.message;}} throw new Error(lastErr||'ไม่สามารถอ่าน Google Sheet ได้');}
+function statusOf(p,total){if(total<=0||p<=0)return {key:'zero',label:'ยังไม่เริ่ม/ไม่มีข้อมูล'}; if(p>=80)return {key:'high',label:'สูง'}; if(p>=50)return {key:'mid',label:'ปานกลาง'}; return {key:'low',label:'ต่ำ'};}
+function mapRows(rows){const headers=rows[0]||[]; const idx={
+ unit:findCol(headers,['ส่วนงาน','กลุ่มงาน','หน่วยงาน']),
+ office:findCol(headers,['สำนักงานที่ดิน','สำนักงาน','ชื่อสำนักงานที่ดิน']),
+ total:findCol(headers,['หน่วยที่ดินทั้งหมด','จำนวนหน่วยที่ดินทั้งหมด','รวมหน่วยที่ดิน']),
+ t2:findCol(headers,['หน่วยตาราง2','หน่วยตาราง 2','ตาราง2']),
+ t3:findCol(headers,['หน่วยตาราง3','หน่วยตาราง 3','ตาราง3']),
+ pct:findCol(headers,['เปอร์เซ็นการดำเนินงาน','เปอร์เซ็นต์การดำเนินงาน','ร้อยละการดำเนินงาน','%ดำเนินงาน']),
+ ratio:findCol(headers,['อัตราส่วนข้อมูลตลาดต่อหน่วยทั้งหมด','อัตราส่วนข้อมูลตลาด','ข้อมูลตลาดต่อหน่วยทั้งหมด'])
+};
+ if(idx.office<0 && idx.unit<0) throw new Error('ไม่พบคอลัมน์ ส่วนงาน หรือ สำนักงานที่ดิน ในชีตนี้\nหัวคอลัมน์ที่อ่านได้: '+headers.join(' | '));
+ return rows.slice(1).map((r,i)=>{const total=toNum(r[idx.total]), t2=toNum(r[idx.t2]), t3=toNum(r[idx.t3]); let p=idx.pct>=0?toNum(r[idx.pct]):(total? t2/total*100:0); const ratio=idx.ratio>=0?toNum(r[idx.ratio]):(total? t3/total*100:0); const st=statusOf(p,total); return {no:i+1,unit:(r[idx.unit]||'ไม่ระบุ').trim(),office:(r[idx.office]||r[idx.unit]||'ไม่ระบุ').trim(),total,t2,t3,pct:p,ratio,status:st};}).filter(x=>x.unit||x.office||x.total||x.t2||x.t3);
+}
+function groupByUnit(data){const m=new Map(); data.forEach(x=>{const k=x.unit||'ไม่ระบุ'; if(!m.has(k))m.set(k,{unit:k,total:0,t2:0,t3:0}); const o=m.get(k); o.total+=x.total;o.t2+=x.t2;o.t3+=x.t3;}); return [...m.values()].map(x=>({...x,pct:x.total?x.t2/x.total*100:0,remain:Math.max(x.total-x.t2,0)}));}
+function destroyCharts(){charts.forEach(c=>c.destroy());charts=[];}
+function makeChart(id,type,data,options){const c=new Chart($(id),{type,data,options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},...options}});charts.push(c);}
+function applyFilters(){const unit=$('unitSel').value, st=$('statusSel').value, q=$('searchBox').value.trim().toLowerCase(); filteredData=rawData.filter(x=>(unit==='all'||x.unit===unit)&&(st==='all'||x.status.key===st)&&(!q||(x.office+x.unit).toLowerCase().includes(q))); render();}
+function render(){const d=filteredData; const total=d.reduce((s,x)=>s+x.total,0), t2=d.reduce((s,x)=>s+x.t2,0), t3=d.reduce((s,x)=>s+x.t3,0), p=total?t2/total*100:0; $('kpiRows').textContent=fmt(d.length); $('kpiTotal').textContent=fmt(total); $('kpiT2').textContent=fmt(t2); $('kpiT3').textContent=fmt(t3); $('kpiPct').textContent=pct(p); $('filterStatus').textContent=`แสดง ${fmt(d.length)} จาก ${fmt(rawData.length)} รายการ`;
+ $('tbody').innerHTML=d.map((x,i)=>`<tr><td>${i+1}</td><td>${x.unit}</td><td>${x.office}</td><td class="num">${fmt(x.total)}</td><td class="num">${fmt(x.t2)}</td><td class="num">${fmt(x.t3)}</td><td class="num">${pct(x.pct)}</td><td class="num">${pct(x.ratio)}</td><td><span class="pill ${x.status.key}">${x.status.label}</span></td></tr>`).join('');
+ destroyCharts(); const g=groupByUnit(d).sort((a,b)=>b.total-a.total); makeChart('chUnit','bar',{labels:g.map(x=>x.unit),datasets:[{label:'หน่วยตาราง 2',data:g.map(x=>x.t2)},{label:'คงเหลือ',data:g.map(x=>x.remain)}]},{scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true}}}); makeChart('chDonut','doughnut',{labels:['หน่วยตาราง 2','คงเหลือ'],datasets:[{data:[t2,Math.max(total-t2,0)]}]}); const top=[...d].sort((a,b)=>b.pct-a.pct).slice(0,10); makeChart('chTop','bar',{labels:top.map(x=>x.office),datasets:[{label:'% ดำเนินงาน',data:top.map(x=>x.pct)}]},{indexAxis:'y',scales:{x:{beginAtZero:true,max:100}}}); const low=[...d].filter(x=>x.total>0).sort((a,b)=>a.pct-b.pct).slice(0,10); makeChart('chLow','bar',{labels:low.map(x=>x.office),datasets:[{label:'% ดำเนินงาน',data:low.map(x=>x.pct)}]},{indexAxis:'y',scales:{x:{beginAtZero:true,max:100}}});}
+async function init(){try{const csv=await fetchCSV(); const rows=parseCSV(csv); rawData=mapRows(rows); const units=[...new Set(rawData.map(x=>x.unit).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'th')); $('unitSel').innerHTML='<option value="all">ทั้งหมด</option>'+units.map(u=>`<option value="${u}">${u}</option>`).join(''); ['unitSel','statusSel','searchBox'].forEach(id=>$(id).addEventListener('input',applyFilters)); $('resetBtn').addEventListener('click',()=>{$('unitSel').value='all';$('statusSel').value='all';$('searchBox').value='';applyFilters();}); filteredData=rawData; render();}catch(e){$('errorBox').style.display='block'; $('errorBox').innerHTML='<b>ไม่สามารถแสดงข้อมูลจาก Google Sheet ได้</b><br>'+String(e.message).replace(/\n/g,'<br>')+'<br><br>ให้ตรวจว่า Google Sheet ตั้งค่า Share เป็น <b>Anyone with the link → Viewer</b> และชื่อชีต/หัวคอลัมน์ตรงกับไฟล์นี้'; console.error(e);}}
+init();
+</script>
+</body>
+</html>
